@@ -1,0 +1,41 @@
+title: Suspicious file upload for PHP alternative extensions
+id: 8a3b2c1d-4e5f-6a7b-8c9d-0e1f2a3b4c5d
+status: production
+description: Catches people uploading files with weird PHP extensions like .phtml to bypass filters.
+author: Anastasiia
+logsource:
+    category: webserver
+detection:
+    selection_method:
+        cs-method: 'POST'
+    selection_path:
+        cs-uri-stem|endswith:
+            - '.phtml'
+            - '.php5'
+            - '.pht'
+            - '.phar'
+    condition: selection_method and selection_path
+falsepositives:
+    - Old apps using legacy extensions.
+level: high
+
+---
+title: Potential reverse shell execution via web server
+id: 1f2e3d4c-5b6a-7c8d-9e0f-1a2b3c4d5e6f
+status: production
+description: Catches the web server making weird outbound connections, which usually means someone got a shell.
+author: Anastasiia
+logsource:
+    category: firewall
+detection:
+    selection:
+        action: 'allowed'
+        src_port: 80 or 443
+        dest_port:
+            - 4444
+            - 1337
+            - 9001
+    condition: selection
+falsepositives:
+    - The web server making normal API calls to high ports.
+level: critical
