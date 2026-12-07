@@ -1,0 +1,21 @@
+// 1. catching the file upload
+// Looking for successful POST requests that upload .phtml files.
+index=web_logs sourcetype=access_combined status=200 method=POST
+uri_path="/admin/upload.php" OR uri_path="/uploads/documents/*"
+| regex uri_path="\.(phtml|php5|pht|phar)$"
+| stats count by src_ip, uri_path, http_user_agent
+| where count > 0
+
+// 2. catching the reverse shell
+// Looking for the web server talking to weird high ports.
+index=firewall_logs action=allowed src_ip=10.x.x.x 
+| regex dest_port="^(4444|1337|9001|8080)$" 
+| stats count by src_ip, dest_ip, dest_port
+
+// 3. catching the IDOR
+// Looking for an IP that asks for too many different user IDs in one minute.
+index=web_logs sourcetype=access_combined method=GET uri_path="/api/user"
+| rex field=uri_query "id=(?<user_id>\d+)"
+| bucket span=1m _time
+| stats dc(user_id) as unique_ids, count as total_requests by src_ip, _time
+| where unique_ids > 20
